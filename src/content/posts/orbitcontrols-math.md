@@ -103,6 +103,8 @@ Z축과 X축은 길이가 1이고 서로 수직이므로 Y축의 길이도 1이�
 
 <iframe class="demo-frame" src="/blog/demos/orbit-controls.html" title="OrbitControls 계산 과정 시각화" loading="lazy"></iframe>
 
+(위 시각화 코드는 Claude가 작성했다.)
+
 ## 뷰 행렬
 
 앞에서 구한 세 축은 물체의 좌표를 카메라 기준 좌표로 바꿀 때 사용한다. 카메라에서 점 Q로 향하는 벡터 d = Q − P'를 각 축과 내적하면 축 방향의 거리가 나온다. 뷰 행렬은 이 세 번의 내적을 하나로 묶은 행렬이다.
