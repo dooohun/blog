@@ -1,27 +1,29 @@
 ---
-import Posts from "@/components/Posts.astro";
+import PostList from "@/components/PostList.astro";
+import config from "@/config/config.json";
 import Base from "@/layouts/Base.astro";
 import { getSinglePage } from "@/lib/contentParser.astro";
 import { sortByDate } from "@/lib/utils/sortFunctions";
 import { url } from "@/lib/utils/url";
 
 const posts = await getSinglePage("posts");
-const sortedPosts = sortByDate(posts);
-const latestPosts = sortedPosts.slice(0, 5);
+const latestPosts = sortByDate(posts).slice(0, 5);
 ---
 
 <Base>
   <section class="section">
     <div class="container">
-      <div class="mb-8 flex items-center justify-between gap-4">
-        <h2 class="h3">Latest Posts</h2>
+      <h1 class="h2">{config.site.title}</h1>
+      <p class="mt-2 mb-16">{config.metadata.meta_description}</p>
+      <div class="mb-4 flex items-baseline justify-between">
+        <h2 class="text-base font-semibold">Latest Posts</h2>
         <a
           href={url("/posts")}
-          class="shrink-0 font-medium text-text-dark transition hover:text-primary hover:underline"
-          >Read all posts</a
+          class="text-sm text-text-light transition hover:text-text-dark"
+          >Read all posts →</a
         >
       </div>
-      <Posts posts={latestPosts} />
+      <PostList posts={latestPosts} />
     </div>
   </section>
 </Base>

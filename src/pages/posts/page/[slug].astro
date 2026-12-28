@@ -34,6 +34,7 @@ const currentPosts = sortedPosts.slice(indexOfFirstPost, indexOfLastPost);
 <Base title="Posts">
   <section class="section">
     <div class="container">
+      <h1 class="page-heading">Posts <span>{posts.length}</span></h1>
       <PostList className="mb-16" posts={currentPosts} />
       <Pagination
         section="posts"

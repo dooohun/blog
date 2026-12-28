@@ -1,101 +1,103 @@
 /* section style */
 .section {
-  @apply py-20;
+  @apply py-14 md:py-20;
 }
 
 /* container */
 .container {
-  @apply max-w-[1000px]! px-4! md:px-8! mx-auto;
+  @apply mx-auto max-w-[768px]! px-6!;
 }
 
 /* page heading */
 .page-heading {
-  @apply mb-20 text-center font-bold leading-10;
-  &:after {
-    @apply mx-auto mt-4 block h-1 w-10 rounded-full bg-primary content-[''];
-  }
-}
-
-/* image cover */
-.img-cover {
-  @apply leading-none;
+  @apply mb-10 text-h2-sm md:text-h2;
   span {
-    @apply h-full w-full;
-  }
-  img {
-    @apply object-cover;
+    @apply ml-1 align-super text-sm font-normal tabular-nums text-text-light;
   }
 }
 
-/* author-image */
-.author-image {
-  @apply mr-2 align-top;
-  img {
-    @apply max-h-[25px] max-w-[25px] rounded-full;
+/* ruled list: strong rule on top, thin rules between rows */
+.rule-list {
+  @apply border-t border-dark;
+  > li {
+    @apply border-b border-border transition-colors;
+  }
+  > li:has(> a:hover) {
+    @apply border-dark;
   }
 }
 
-/* social icon style */
-.social-icons {
-  @apply space-x-4;
-  li {
-    @apply inline-block;
-    a {
-      @apply block h-11 w-11 rounded-lg border border-light bg-transparent text-center text-white transition hover:border-primary hover:bg-primary;
-      svg {
-        @apply m-auto h-11 text-base;
-      }
-    }
-  }
+/* post table */
+.post-row {
+  @apply grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-1 py-5 sm:grid-cols-[6rem_1fr_6rem] sm:gap-4;
 }
 
-.social-icons-simple {
-  @apply space-x-2;
-  li {
-    @apply inline-block;
-    a {
-      @apply block p-3 text-dark transition hover:text-primary;
-      svg {
-        @apply text-lg;
-      }
-    }
-  }
+.post-head {
+  @apply hidden py-2 text-xs text-text-light sm:grid;
 }
 
-.social-share {
-  @apply space-x-1;
-  li {
-    @apply inline-block;
-    a {
-      @apply block p-3 transition transition duration-300 hover:text-primary;
-    }
+.post-main {
+  @apply order-first col-span-full flex flex-col gap-1 sm:order-none sm:col-span-1;
+}
+
+.post-title {
+  @apply font-semibold leading-snug text-text-dark;
+}
+
+.post-desc {
+  @apply line-clamp-1 text-sm text-text;
+}
+
+.post-meta {
+  @apply text-sm leading-snug tabular-nums text-text-light;
+}
+
+/* about page rows */
+.about-row {
+  @apply grid gap-2 px-1 py-5 sm:grid-cols-[9rem_1fr] sm:gap-4;
+}
+
+.text-link {
+  @apply text-text-dark underline decoration-[#bbb] underline-offset-4 transition hover:decoration-black;
+}
+
+/* pagination */
+.page-link {
+  @apply flex h-9 min-w-9 items-center justify-center border-b border-transparent text-text-light transition hover:text-text-dark;
+  &[aria-current="page"] {
+    @apply border-dark font-semibold text-text-dark;
   }
 }
 
 /* content style */
 .content {
-  @apply prose max-w-none prose-headings:font-bold prose-h1:mb-4 prose-h1:text-h1-sm prose-h2:mb-4 prose-h2:mt-4 prose-h2:text-h2-sm prose-h3:mt-4 prose-h3:text-h3-sm prose-h4:mt-4 prose-h5:mb-4 prose-h6:mb-6 prose-blockquote:rounded-lg prose-blockquote:border-primary prose-blockquote:bg-light prose-blockquote:px-7 prose-blockquote:py-3 prose-blockquote:text-lg prose-blockquote:leading-8 prose-pre:px-6 prose-pre:py-5 md:prose-h1:text-h1 md:prose-h2:text-h2 md:prose-h3:text-h3;
-  @apply prose-a:text-primary prose-a:transition prose-a:duration-200 prose-a:hover:text-dark;
-  @apply prose-img:rounded-lg;
-  @apply prose-table:relative prose-table:overflow-hidden prose-table:rounded-lg prose-table:before:absolute prose-table:before:left-0 prose-table:before:top-0 prose-table:before:h-full prose-table:before:w-full prose-table:before:rounded-[inherit] prose-table:before:border prose-table:before:border-border prose-table:before:content-[""];
-  @apply prose-thead:border-border prose-thead:bg-light;
-  @apply prose-th:relative prose-th:z-10 prose-th:px-4 prose-th:py-[18px] prose-th:text-text-dark;
-  @apply prose-tr:border-border;
-  @apply prose-td:relative prose-td:z-10 prose-td:px-3 prose-td:py-[18px];
+  @apply prose max-w-none leading-[1.8] text-text prose-headings:font-semibold prose-headings:text-text-dark prose-h1:text-h2-sm prose-h2:mt-14 prose-h2:mb-4 prose-h2:text-h3 prose-h3:mt-12 prose-h3:mb-4 prose-h3:text-h4 prose-h4:mt-8 prose-strong:text-text-dark;
+  @apply prose-blockquote:border-l-2 prose-blockquote:border-dark prose-blockquote:pl-5 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-text;
+  @apply prose-a:font-normal prose-a:text-text-dark prose-a:underline prose-a:decoration-[#bbb] prose-a:underline-offset-4 prose-a:transition prose-a:hover:decoration-black;
+  @apply prose-img:rounded prose-hr:border-border;
+  @apply prose-pre:rounded prose-pre:border prose-pre:border-border prose-pre:px-5 prose-pre:py-4 prose-pre:text-sm;
+  @apply prose-table:border-y prose-table:border-dark prose-thead:border-dark prose-tr:border-border;
+  @apply prose-th:px-3 prose-th:py-2.5 prose-th:font-semibold prose-th:text-text-dark prose-td:px-3 prose-td:py-2.5 prose-td:tabular-nums;
+
+  & pre {
+    background-color: var(--color-light) !important;
+  }
 
   & code::before,
-  & code::after {
+  & code::after,
+  & blockquote p::before,
+  & blockquote p::after {
     content: "";
   }
 
   & :not(pre) > code {
-    @apply rounded bg-light px-1.5 py-0.5 text-[0.9em] font-semibold text-text-dark;
+    @apply rounded-sm bg-[#f3f3f3] px-1.5 py-0.5 text-[0.875em] font-medium text-text-dark;
   }
 }
 
 /* tab */
 .tab {
-  @apply overflow-hidden rounded-lg border border-border;
+  @apply overflow-hidden rounded border border-border;
 }
 
 .tab-nav {
@@ -105,13 +107,13 @@
 }
 
 .tab-nav-item {
-  @apply cursor-pointer border-b-[3px] border-border py-2 text-lg text-dark opacity-80;
+  @apply cursor-pointer border-b border-border py-2 text-lg text-dark opacity-80;
   @apply my-0;
   @apply px-8;
 }
 
 .tab-nav-item.active {
-  @apply border-b-[3px] border-dark opacity-100;
+  @apply border-b border-dark opacity-100;
 }
 
 .tab-content-panel {
@@ -128,7 +130,7 @@
 
 /* accordion */
 .accordion {
-  @apply mb-6 overflow-hidden rounded-lg border border-border bg-light;
+  @apply mb-6 overflow-hidden rounded border border-border bg-light;
 }
 
 .accordion-header {
@@ -153,7 +155,7 @@
 
 /* notice */
 .notice {
-  @apply mb-6 rounded-lg border px-8 py-6;
+  @apply mb-6 rounded border px-8 py-6;
 }
 
 .notice-head {
@@ -194,9 +196,4 @@
 .notice.warning {
   @apply text-[#DB2C23];
   @apply border-current;
-}
-
-/* footer */
-footer p a {
-  @apply transition-all duration-200 hover:text-white;
 }

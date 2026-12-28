@@ -3,8 +3,9 @@ import config from "@/config/config.json";
 import { markdownify } from "@/lib/utils/textConverter";
 ---
 
-<footer class="bg-light py-8">
-  <div class="container text-center">
-    <p set:html={markdownify(config.params.copyright)} class="text-text-light" />
-  </div>
+<footer class="container w-full pb-10">
+  <p
+    set:html={markdownify(config.params.copyright)}
+    class="border-t border-border pt-6 text-sm text-text-light"
+  />
 </footer>

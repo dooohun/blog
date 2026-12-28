@@ -15,6 +15,7 @@ const currentPosts = sortedPosts.slice(0, config.settings.pagination);
 <Base title="Posts">
   <section class="section">
     <div class="container">
+      <h1 class="page-heading">Posts <span>{posts.length}</span></h1>
       <PostList posts={currentPosts} className="mb-16" />
       <Pagination section="posts" currentPage={1} totalPages={totalPages} />
     </div>

@@ -1,28 +1,29 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { getTaxonomy } from "@/lib/taxonomyParser.astro";
+import { getAllTaxonomy, getTaxonomy } from "@/lib/taxonomyParser.astro";
 import { humanize } from "@/lib/utils/textConverter";
 import { url } from "@/lib/utils/url";
 
 const categories = await getTaxonomy("posts", "categories");
-
-import { BiCategoryAlt } from "react-icons/bi";
+const all = await getAllTaxonomy("posts", "categories");
 ---
 
-<Base title={"Categories"}>
+<Base title="Categories">
   <section class="section">
-    <div class="container text-center">
-      <h1 class="h2 page-heading">Categories</h1>
-      <ul class="space-x-4">
+    <div class="container">
+      <h1 class="page-heading">Categories <span>{categories.length}</span></h1>
+      <ul class="rule-list">
         {
           categories.map((category) => (
-            <li class="inline-block">
+            <li>
               <a
                 href={url(`/categories/${category}`)}
-                class="rounded-lg bg-light px-4 py-2 text-dark transition hover:bg-primary hover:text-white flex items-center group"
+                class="flex items-baseline justify-between px-1 py-3.5 text-text-dark"
               >
-                <BiCategoryAlt className="mr-1 text-primary group-hover:text-white transition h-6 w-6 scale-75" />
-                {humanize(category || "")}
+                <span class="font-medium">{humanize(category)}</span>
+                <span class="text-sm tabular-nums text-text-light">
+                  {all.filter((item) => item === category).length}
+                </span>
               </a>
             </li>
           ))

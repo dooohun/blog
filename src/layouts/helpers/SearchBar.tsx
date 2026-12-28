@@ -1,9 +1,8 @@
 import dateFormat from "@/lib/utils/dateFormat";
-import { humanize, slugify } from "@/lib/utils/textConverter";
+import { humanize } from "@/lib/utils/textConverter";
 import { url } from "@/lib/utils/url";
 import Fuse from "fuse.js";
 import React, { useEffect, useRef, useState } from "react";
-import { BiCalendarEdit, BiCategoryAlt } from "react-icons/bi";
 
 export type SearchItem = {
   slug: string;
@@ -50,7 +49,7 @@ export default function SearchBar({ searchList }: Props) {
   }, []);
 
   useEffect(() => {
-    let inputResult = inputVal.length > 2 ? fuse.search(inputVal) : [];
+    let inputResult = inputVal.length > 1 ? fuse.search(inputVal) : [];
     setSearchResults(inputResult);
 
     if (inputVal.length > 0) {
@@ -67,7 +66,7 @@ export default function SearchBar({ searchList }: Props) {
   return (
     <div className="min-h-[45vh]">
       <input
-        className="form-input w-full text-center"
+        className="form-input w-full"
         placeholder="Type here to Search posts"
         type="text"
         name="search"
@@ -79,7 +78,7 @@ export default function SearchBar({ searchList }: Props) {
       />
 
       {inputVal.length > 1 && (
-        <div className="my-6 text-center">
+        <div className="my-6 text-sm text-text-light">
           Found {searchResults?.length}
           {searchResults?.length && searchResults?.length === 1
             ? " result"
@@ -88,63 +87,26 @@ export default function SearchBar({ searchList }: Props) {
         </div>
       )}
 
-      <div className="row">
-        {searchResults?.map(({ item }) => (
-          <div key={item.slug} className={"col-12 mb-8 sm:col-6"}>
-            {item.data.image && (
-              <a
-                href={url(`/${item.slug}`)}
-                className="rounded-lg block hover:text-primary overflow-hidden group"
-              >
-                <img
-                  className="group-hover:scale-[1.03] transition duration-300 w-full"
-                  src={url(item.data.image)}
-                  alt={item.data.title}
-                  width={445}
-                  height={230}
-                />
+      {!!searchResults?.length && (
+        <ul className="rule-list">
+          {searchResults.map(({ item }) => (
+            <li key={item.slug}>
+              <a href={url(`/${item.slug}`)} className="post-row group">
+                <span className="post-meta">
+                  {item.data.date && dateFormat(item.data.date, "yyyy.MM.dd")}
+                </span>
+                <span className="post-main">
+                  <span className="post-title">{item.data.title}</span>
+                  <span className="post-desc">{item.data.description}</span>
+                </span>
+                <span className="post-meta sm:text-right">
+                  {item.data.categories.map(humanize).join(", ")}
+                </span>
               </a>
-            )}
-
-            <ul className="mt-6 mb-4 flex flex-wrap items-center text-text">
-              <li className="mr-5 flex items-center flex-wrap font-medium">
-                <BiCalendarEdit className="mr-1 h-5 w-5 text-gray-600" />
-                <>{dateFormat(item.data.date)}</>
-              </li>
-              <li className="mr-5 flex items-center flex-wrap">
-                <BiCategoryAlt className="mr-1 h-[18px] w-[18px] text-gray-600" />
-                <>
-                  <ul>
-                    {item.data.categories.map((category: string, i: number) => (
-                      <li key={i} className="inline-block">
-                        <a
-                          href={url(`/categories/${slugify(category)}`)}
-                          className="mr-2 hover:text-primary font-medium"
-                        >
-                          {humanize(category)}
-                          {i !== item.data.categories.length - 1 && ","}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              </li>
-            </ul>
-
-            <h3 className="mb-2">
-              <a
-                href={url(`/${item.slug}`)}
-                className="block hover:text-primary transition duration-300"
-              >
-                {item.data.title}
-              </a>
-            </h3>
-            <p className="text-text line-clamp-2">
-              {item.content}
-            </p>
-          </div>
-        ))}
-      </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

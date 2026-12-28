@@ -10,7 +10,25 @@ const aboutCollection = defineCollection({
     meta_title: z.string().optional(),
     image: z.string().optional(),
     draft: z.boolean().optional(),
+    sections: z.array(
+      z.object({
+        title: z.string(),
+        items: z.array(
+          z.object({
+            title: z.string(),
+            role: z.string().optional(),
+            period: z.string().optional(),
+            highlights: z.array(z.string()).default([]),
+            links: z
+              .array(z.object({ name: z.string(), url: z.string() }))
+              .default([]),
+          }),
+        ),
+      }),
+    ),
+    contact: z.array(z.object({ name: z.string(), url: z.string() })),
     what_i_do: z.object({
+      title: z.string(),
       items: z.array(
         z.object({
           title: z.string(),

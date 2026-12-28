@@ -1,5 +1,5 @@
 ---
-import Posts from "@/components/Posts.astro";
+import PostList from "@/components/PostList.astro";
 import Base from "@/layouts/Base.astro";
 import { getSinglePage } from "@/lib/contentParser.astro";
 import { getTaxonomy } from "@/lib/taxonomyParser.astro";
@@ -29,9 +29,8 @@ const title = humanize(category || "");
 <Base title={title || "Category"}>
   <div class="section">
     <div class="container">
-      <p class="text-center text-2xl mb-4">Showing Posts From</p>
-      <h1 class="h2 mb-16 text-center text-primary">{title}</h1>
-      <Posts posts={sortedPosts} fluid={false} />
+      <h1 class="page-heading">{title} <span>{sortedPosts.length}</span></h1>
+      <PostList posts={sortedPosts} />
     </div>
   </div>
 </Base>
