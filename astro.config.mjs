@@ -5,6 +5,8 @@ import tailwindcss from "@tailwindcss/vite";
 import AutoImport from "astro-auto-import";
 import gtm from "astro-gtm-lite";
 import { defineConfig, sharpImageService } from "astro/config";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 import config from "./src/config/config.json";
 
 // https://astro.build/config
@@ -37,5 +39,8 @@ export default defineConfig({
   ],
   markdown: {
     shikiConfig: { theme: "vitesse-light", wrap: true },
+    // "$" in prose stays plain text; only $$...$$ is math
+    remarkPlugins: [[remarkMath, { singleDollarTextMath: false }]],
+    rehypePlugins: [rehypeKatex],
   },
 });

@@ -8,6 +8,7 @@ import { humanize, markdownify, slugify } from "@/lib/utils/textConverter";
 import { url } from "@/lib/utils/url";
 import { Image } from "astro:assets";
 import { render } from "astro:content";
+import "katex/dist/katex.min.css";
 
 const posts = await getSinglePage("posts");
 const { post } = Astro.props;

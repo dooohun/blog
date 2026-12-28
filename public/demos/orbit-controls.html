@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>OrbitControls 계산 과정 시각화</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #111;
+        --text: #555;
+        --muted: #737373;
+        --line: #dedede;
+        --blue: #2b78d8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: #fff;
+        color: var(--text);
+        font:
+          14px/1.6 "Pretendard Variable",
+          Pretendard,
+          -apple-system,
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          sans-serif;
+        word-break: keep-all;
+      }
+      .views {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      figcaption {
+        margin-bottom: 6px;
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 290px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+      }
+      #view {
+        background: #fafafa;
+        cursor: grab;
+        touch-action: none;
+      }
+      #view:active {
+        cursor: grabbing;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 16px;
+        margin: 14px 0 12px;
+      }
+      .steps {
+        display: flex;
+        gap: 4px;
+      }
+      button {
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        background: #fff;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--ink);
+      }
+      button[aria-pressed="true"] {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: #fff;
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .right {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      input {
+        width: 90px;
+        accent-color: var(--ink);
+      }
+      #readout {
+        min-height: 122px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      #readout strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      #readout p {
+        margin: 0;
+      }
+      #readout .eq {
+        color: var(--ink);
+      }
+      @media (max-width: 600px) {
+        .views {
+          grid-template-columns: 1fr;
+        }
+        canvas {
+          height: 250px;
+        }
+        .steps button {
+          width: 38px;
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="views">
+      <figure>
+        <figcaption>바깥에서 본 카메라 위치</figcaption>
+        <canvas
+          id="world"
+          role="img"
+          aria-label="구 표면 위의 카메라 위치와 각도, 축"
+        ></canvas>
+      </figure>
+      <figure>
+        <figcaption>카메라에 보이는 화면 (드래그 영역)</figcaption>
+        <canvas
+          id="view"
+          tabindex="0"
+          role="application"
+          aria-label="카메라 화면. 드래그하거나 방향키를 눌러 회전"
+        ></canvas>
+      </figure>
+    </div>
+
+    <div class="controls">
+      <div class="steps" role="group" aria-label="계산 단계"></div>
+      <div class="right">
+        <label
+          >거리 r
+          <input id="radius" type="range" min="3" max="6" step="0.1" value="5"
+        /></label>
+        <button id="play" type="button">예시 재생</button>
+      </div>
+    </div>
+
+    <div id="readout"></div>
+
+    <script>
+      const EPS = 1e-6;
+      const SCREEN_H = 800; // 글의 예시와 같은 화면 높이로 환산
+      const C = {
+        ink: "#111",
+        muted: "#737373",
+        faint: "#c4c4c4",
+        blue: "#2b78d8",
+        X: "#d1453b",
+        Y: "#2f9e5b",
+        Z: "#2b78d8",
+      };
+
+      // ---------- 벡터 계산 ----------
+      const add = (a, b) => a.map((n, i) => n + b[i]);
+      const sub = (a, b) => a.map((n, i) => n - b[i]);
+      const mul = (a, s) => a.map((n) => n * s);
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const cross = (a, b) => [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+      ];
+      const normalize = (a) => mul(a, 1 / Math.hypot(...a));
+      const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+      const spherical = (r, theta, phi) => [
+        r * Math.sin(phi) * Math.sin(theta),
+        r * Math.cos(phi),
+        r * Math.sin(phi) * Math.cos(theta),
+      ];
+
+      const T = [0, 0, 0];
+      const UP = [0, 1, 0];
+
+      // 카메라의 세 축 (4~6단계)
+      function cameraAxes(position) {
+        const Z = normalize(sub(position, T));
+        const X = normalize(cross(UP, Z));
+        const Y = cross(Z, X);
+        return { X, Y, Z };
+      }
+
+      // ---------- 상태 ----------
+      // start: 드래그 전(P), now: 드래그 후(P'), dx/dy: 800px 화면 기준 이동량
+      const state = {
+        step: 3,
+        r: 5,
+        start: { theta: 0, phi: Math.PI / 2 },
+        now: { theta: 0, phi: Math.PI / 2 },
+        dx: 0,
+        dy: 0,
+      };
+
+      function beginDrag() {
+        const { theta, phi } = state.now;
+        // atan2와 같은 범위(-π ~ π)로 정리
+        state.start = {
+          theta: Math.atan2(Math.sin(theta), Math.cos(theta)),
+          phi,
+        };
+        state.now = { ...state.start };
+        state.dx = state.dy = 0;
+      }
+
+      // 2~3단계: 픽셀 이동량을 각도로 바꾸어 뺀다
+      function rotate(dx, dy) {
+        state.dx += dx;
+        state.dy += dy;
+        state.now.theta -= (2 * Math.PI * dx) / SCREEN_H;
+        state.now.phi = clamp(
+          state.now.phi - (2 * Math.PI * dy) / SCREEN_H,
+          EPS,
+          Math.PI - EPS,
+        );
+      }
+
+      function loadExample(t) {
+        state.start = { theta: 0, phi: Math.PI / 2 };
+        state.now = { ...state.start };
+        state.dx = state.dy = 0;
+        rotate(100 * t, 100 * t);
+      }
+
+      // ---------- 캔버스 ----------
+      const world = document.getElementById("world");
+      const view = document.getElementById("view");
+
+      function prepare(canvas) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const dpr = window.devicePixelRatio || 1;
+        const pw = Math.round(w * dpr);
+        const ph = Math.round(h * dpr);
+        if (canvas.width !== pw || canvas.height !== ph) {
+          canvas.width = pw;
+          canvas.height = ph;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineCap = ctx.lineJoin = "round";
+        return { ctx, w, h };
+      }
+
+      function polyline(ctx, points, color, width = 1.5, dash = []) {
+        ctx.beginPath();
+        points.forEach(([x, y], i) =>
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y),
+        );
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      function arrow(ctx, a, b, color, width = 2.5) {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 2) return;
+        const head = Math.min(9, len);
+        const ux = (b[0] - a[0]) / len;
+        const uy = (b[1] - a[1]) / len;
+        const base = [b[0] - ux * head, b[1] - uy * head];
+        polyline(ctx, [a, base], color, width);
+        ctx.beginPath();
+        ctx.moveTo(b[0], b[1]);
+        ctx.lineTo(base[0] - uy * head * 0.5, base[1] + ux * head * 0.5);
+        ctx.lineTo(base[0] + uy * head * 0.5, base[1] - ux * head * 0.5);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      function label(ctx, text, [x, y], color = C.ink, weight = 600) {
+        ctx.font = `${weight} 13px "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#fff";
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+      }
+
+      // ---------- 정육면체와 월드 축 ----------
+      const HALF = 0.7;
+      const FACES = [0, 1, 2].flatMap((axis) =>
+        [1, -1].map((sign) => {
+          const n = [0, 0, 0];
+          n[axis] = sign;
+          const u = (axis + 1) % 3;
+          const v = (axis + 2) % 3;
+          const corners = [
+            [-1, -1],
+            [1, -1],
+            [1, 1],
+            [-1, 1],
+          ].map(([a, b]) => {
+            const c = [0, 0, 0];
+            c[axis] = sign * HALF;
+            c[u] = a * HALF;
+            c[v] = b * HALF;
+            return c;
+          });
+          return { axis, sign, n, corners };
+        }),
+      );
+      const FACE_COLORS = ["#a9c8ef", "#dce8f8", "#6b9fe0"];
+
+      // eye 방향에서 보이는 면만 그린다. 볼록한 물체라 정렬이 필요 없다.
+      function drawObject(ctx, project, facing, axisLength, axisStyle) {
+        const names = ["x", "y", "z"];
+        const drawAxis = (axis) => {
+          const dir = [0, 0, 0];
+          dir[axis] = 1;
+          const from = project(mul(dir, HALF));
+          const to = project(mul(dir, axisLength));
+          polyline(ctx, [from, to], axisStyle, 1.2, [4, 4]);
+          const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+          if (len < 12) return;
+          label(
+            ctx,
+            names[axis],
+            [
+              to[0] + ((to[0] - from[0]) / len) * 10,
+              to[1] + ((to[1] - from[1]) / len) * 10,
+            ],
+            C.muted,
+            400,
+          );
+        };
+        const visible = FACES.filter(facing);
+        const inFront = [0, 1, 2].filter((a) =>
+          visible.some((f) => f.axis === a && f.sign === 1),
+        );
+        [0, 1, 2].filter((a) => !inFront.includes(a)).forEach(drawAxis);
+        for (const f of visible) {
+          ctx.beginPath();
+          f.corners
+            .map(project)
+            .forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.closePath();
+          ctx.fillStyle = FACE_COLORS[f.axis];
+          ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        inFront.forEach(drawAxis);
+      }
+
+      // ---------- 왼쪽: 바깥에서 본 그림 (직교 투영) ----------
+      const OUT = cameraAxes(spherical(1, 0.35, 1.15));
+
+      function drawWorld() {
+        const { ctx, w, h } = prepare(world);
+        const scale = Math.min(w, h) / 2 / 6.9;
+        const project = (p) => [
+          w / 2 + dot(p, OUT.X) * scale,
+          h / 2 - dot(p, OUT.Y) * scale,
+        ];
+        const isFront = (p) => dot(p, OUT.Z) >= 0;
+        const { step, r, start, now } = state;
+        const P = spherical(r, start.theta, start.phi);
+        const P2 = spherical(r, now.theta, now.phi);
+        const o = project(T);
+        const arc = (fn, n = 48) =>
+          Array.from({ length: n + 1 }, (_, i) => project(fn(i / n)));
+
+        // 구와 적도
+        ctx.beginPath();
+        ctx.arc(o[0], o[1], r * scale, 0, Math.PI * 2);
+        ctx.strokeStyle = "#c9c9c9";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        polyline(
+          ctx,
+          arc((t) => spherical(r, t * Math.PI * 2, Math.PI / 2), 96),
+          "#e4e4e4",
+          1.2,
+        );
+
+        // 각도를 보는 단계에서는 물체를 숨긴다
+        const showAngles = step === 2 || step === 3;
+        drawObject(
+          ctx,
+          project,
+          (f) => !showAngles && dot(f.n, OUT.Z) > 0,
+          r + 0.9,
+          C.faint,
+        );
+        if (showAngles) {
+          [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1],
+          ].forEach((d) =>
+            polyline(ctx, [o, project(mul(d, HALF))], C.faint, 1.2, [4, 4]),
+          );
+        }
+
+        const drawAngles = (a, p, prime) => {
+          const foot = [p[0], 0, p[2]];
+          polyline(ctx, [o, project(foot), project(p)], C.faint, 1.2, [4, 4]);
+          if (Math.abs(a.theta) > 0.02) {
+            polyline(
+              ctx,
+              arc((t) => spherical(1.9, a.theta * t, Math.PI / 2)),
+              C.ink,
+              1.8,
+            );
+          }
+          polyline(
+            ctx,
+            arc((t) => spherical(1.6, a.theta, a.phi * t)),
+            C.ink,
+            1.8,
+          );
+          label(
+            ctx,
+            "θ" + prime,
+            add(project(spherical(2.4, a.theta / 2, Math.PI / 2)), [0, 12]),
+          );
+          label(ctx, "φ" + prime, project(spherical(2.4, a.theta, a.phi / 2)));
+        };
+
+        // 이동 경로
+        polyline(
+          ctx,
+          arc((t) =>
+            spherical(
+              r,
+              start.theta + (now.theta - start.theta) * t,
+              start.phi + (now.phi - start.phi) * t,
+            ),
+          ),
+          step === 3 ? C.blue : "#a9c8ef",
+          step === 3 ? 4 : 2.5,
+        );
+
+        const moved = Math.hypot(...sub(P2, P)) > 0.05;
+
+        if (step === 2) drawAngles(start, P, "");
+        if (step === 3) {
+          drawAngles(now, P2, "′");
+          polyline(ctx, [o, project(P2)], C.blue, 1.8, [5, 5]);
+        }
+        if (step <= 2) {
+          arrow(ctx, o, project(P), C.blue);
+          label(
+            ctx,
+            step === 1 ? "v" : "r",
+            add(project(mul(P, 0.8)), [10, 10]),
+            C.blue,
+          );
+        }
+
+        // 점
+        const point = (p, text, active) => {
+          const [x, y] = project(p);
+          const color = active ? C.blue : "#8d8d8d";
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = isFront(p) ? color : "#fff"; // 구 뒤쪽이면 빈 원
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          label(
+            ctx,
+            text,
+            [x + (x < o[0] ? -15 : 15), y + (y > o[1] ? -8 : 12)],
+            active ? C.ink : C.muted,
+          );
+        };
+        point(P, "P", step <= 2);
+        if (moved || step >= 3) point(P2, "P′", step >= 3);
+
+        ctx.beginPath();
+        ctx.arc(o[0], o[1], 4, 0, Math.PI * 2);
+        ctx.fillStyle = C.ink;
+        ctx.fill();
+        label(ctx, "T", add(o, [13, 12]));
+
+        // 카메라와 세 축
+        if (step >= 4) {
+          const axes = cameraAxes(P2);
+          const at = (x, y, z) =>
+            project(
+              add(P2, add(mul(axes.X, x), add(mul(axes.Y, y), mul(axes.Z, z)))),
+            );
+          const c = project(P2);
+          const corners = [
+            at(-0.6, -0.45, -1.1),
+            at(0.6, -0.45, -1.1),
+            at(0.6, 0.45, -1.1),
+            at(-0.6, 0.45, -1.1),
+          ];
+          polyline(ctx, [...corners, corners[0]], C.ink, 1.3);
+          corners.forEach((k) => polyline(ctx, [c, k], C.ink, 1.3));
+
+          const L = 2;
+          const axis = (name) => {
+            const end = project(add(P2, mul(axes[name], L)));
+            arrow(ctx, c, end, C[name]);
+            const len = Math.hypot(end[0] - c[0], end[1] - c[1]) || 1;
+            label(
+              ctx,
+              name,
+              [
+                end[0] + ((end[0] - c[0]) / len) * 11,
+                end[1] + ((end[1] - c[1]) / len) * 11,
+              ],
+              C[name],
+            );
+          };
+          if (step === 5) {
+            const end = project(add(P2, mul(UP, L)));
+            arrow(ctx, c, end, C.muted, 1.8);
+            label(ctx, "up", add(end, [0, -10]), C.muted);
+          }
+          axis("Z");
+          if (step >= 5) axis("X");
+          if (step >= 6) axis("Y");
+        }
+      }
+
+      // ---------- 오른쪽: 카메라 화면 (뷰 행렬 + 원근 투영) ----------
+      function drawView() {
+        const { ctx, w, h } = prepare(view);
+        const P2 = spherical(state.r, state.now.theta, state.now.phi);
+        const { X, Y, Z } = cameraAxes(P2);
+        const focal = h / 2 / Math.tan((50 * Math.PI) / 360);
+        const project = (q) => {
+          const d = sub(q, P2); // d = Q - P'
+          const depth = -dot(d, Z);
+          return [
+            w / 2 + (dot(d, X) / depth) * focal,
+            h / 2 - (dot(d, Y) / depth) * focal,
+          ];
+        };
+        const facing = (f) => dot(f.n, sub(P2, mul(f.n, HALF))) > 0;
+        drawObject(ctx, project, facing, 1.7, "#9a9a9a");
+      }
+
+      // ---------- 계산값 ----------
+      const num = (n, d = 3) => {
+        const s = String(Number(n.toFixed(d)));
+        return s.replace("-", "−");
+      };
+      const vec = (v) => `(${v.map((n) => num(n)).join(", ")})`;
+      const deg = (n) => `${num((n * 180) / Math.PI, 1)}°`;
+      const px = (n) => `${num(n, 0)}px`;
+
+      const STEPS = [
+        "중심점 기준 벡터",
+        "구면좌표 변환",
+        "마우스 이동량의 각도 변환",
+        "Z축 계산",
+        "X축 계산",
+        "Y축 계산",
+      ];
+
+      function describe() {
+        const { step, r, start, now, dx, dy } = state;
+        const P = spherical(r, start.theta, start.phi);
+        const P2 = spherical(r, now.theta, now.phi);
+        const { X, Y, Z } = cameraAxes(P2);
+        const limited =
+          Math.abs(start.phi - (2 * Math.PI * dy) / SCREEN_H - now.phi) > 1e-4;
+        switch (step) {
+          case 1:
+            return [`v = P − T = ${vec(P)}`];
+          case 2:
+            return [
+              `r = |v| = ${num(r)}`,
+              `θ = atan2(x, z) = ${deg(start.theta)}`,
+              `φ = arccos(y / r) = ${deg(start.phi)}`,
+            ];
+          case 3:
+            return [
+              `드래그: 가로 ${px(dx)}, 세로 ${px(dy)} (화면 높이 800px 기준)`,
+              `θ′ = ${deg(now.theta)}, φ′ = ${deg(now.phi)}${limited ? " (극점 제한 적용)" : ""}`,
+              `P′ = ${vec(P2)}`,
+            ];
+          case 4:
+            return [
+              `Z = normalize(P′ − T) = ${vec(Z)}`,
+              "카메라는 Z축의 반대 방향인 중심점을 본다.",
+            ];
+          case 5:
+            return [
+              `X = normalize(up × Z) = ${vec(X)}`,
+              "X축은 up과 Z축에 모두 수직이다.",
+            ];
+          default:
+            return [
+              `Y = Z × X = ${vec(Y)}`,
+              "세 축은 서로 수직이고 길이는 모두 1이다.",
+            ];
+        }
+      }
+
+      const readout = document.getElementById("readout");
+      const stepButtons = STEPS.map((name, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = i + 1;
+        b.title = name;
+        b.setAttribute("aria-label", `${i + 1}단계 ${name}`);
+        b.onclick = () => {
+          state.step = i + 1;
+          render();
+        };
+        document.querySelector(".steps").append(b);
+        return b;
+      });
+
+      function render() {
+        drawWorld();
+        drawView();
+        stepButtons.forEach((b, i) =>
+          b.setAttribute("aria-pressed", i + 1 === state.step),
+        );
+        readout.innerHTML =
+          `<strong>${state.step}. ${STEPS[state.step - 1]}</strong>` +
+          describe()
+            .map((line) => `<p class="eq">${line}</p>`)
+            .join("");
+      }
+
+      // ---------- 입력 ----------
+      let frame = 0;
+      const stopPlaying = () => cancelAnimationFrame(frame);
+      let prev = null;
+
+      view.addEventListener("pointerdown", (e) => {
+        stopPlaying();
+        view.setPointerCapture(e.pointerId);
+        prev = [e.clientX, e.clientY];
+        beginDrag();
+        render();
+      });
+      view.addEventListener("pointermove", (e) => {
+        if (!prev || !view.hasPointerCapture(e.pointerId)) return;
+        const k = SCREEN_H / view.clientHeight;
+        rotate((e.clientX - prev[0]) * k, (e.clientY - prev[1]) * k);
+        prev = [e.clientX, e.clientY];
+        render();
+      });
+      view.addEventListener("lostpointercapture", () => (prev = null));
+
+      view.addEventListener("keydown", (e) => {
+        const move = {
+          ArrowLeft: [-20, 0],
+          ArrowRight: [20, 0],
+          ArrowUp: [0, -20],
+          ArrowDown: [0, 20],
+        }[e.key];
+        if (!move) return;
+        e.preventDefault();
+        stopPlaying();
+        if (!e.repeat) beginDrag();
+        rotate(...move);
+        render();
+      });
+
+      document.getElementById("radius").addEventListener("input", (e) => {
+        state.r = Number(e.target.value);
+        render();
+      });
+
+      document.getElementById("play").addEventListener("click", () => {
+        stopPlaying();
+        state.step = 3;
+        state.r = 5;
+        document.getElementById("radius").value = 5;
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          loadExample(1);
+          render();
+          return;
+        }
+        const began = performance.now();
+        const tick = (time) => {
+          const t = clamp((time - began) / 1500, 0, 1);
+          loadExample(t * t * (3 - 2 * t));
+          render();
+          if (t < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      });
+
+      new ResizeObserver(render).observe(world);
+      loadExample(1);
+      render();
+    </script>
+  </body>
+</html>

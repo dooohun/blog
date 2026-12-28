@@ -95,6 +95,16 @@
   }
 }
 
+/* math */
+.content .katex-display {
+  @apply overflow-x-auto overflow-y-hidden py-1;
+}
+
+/* embedded interactive demo (public/demos) */
+.demo-frame {
+  @apply my-8 block h-[545px] w-full rounded border border-border max-[649px]:h-[830px];
+}
+
 /* tab */
 .tab {
   @apply overflow-hidden rounded border border-border;
