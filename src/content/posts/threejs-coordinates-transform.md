@@ -5,7 +5,7 @@ description: "식탁과 컵 예시로 로컬 좌표와 월드 좌표의 차이 /
 date: 2026-12-29T09:00:00Z
 categories: ["학습"]
 tags: ["three.js", "React Three Fiber", "선형대수"]
-draft: true
+draft: false
 ---
 
 Three.js에서 물체의 위치는 `position`으로 정한다. 그런데 물체를 그룹으로 묶고 그룹을 돌리거나 키우면, `position`에 적은 숫자와 화면에 보이는 위치가 달라진다. 이 글은 식탁과 컵을 예로 들어 그 차이를 계산하고, 360° 방 사진에 식탁을 배치하는 프로젝트에 적용한 내용이다.
