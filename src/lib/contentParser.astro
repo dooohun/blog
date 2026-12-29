@@ -20,6 +20,9 @@ export const getSinglePage = async <C extends CollectionKey>(
 
   const removeIndex = allPages.filter((data) => data.id.match(/^(?!-)/));
 
+  // Drafts are visible only in the dev server
+  if (import.meta.env.DEV) return removeIndex;
+
   const removeDrafts = removeIndex.filter((data) => {
     const pageData = data.data as PageData;
     return pageData.draft !== true;
