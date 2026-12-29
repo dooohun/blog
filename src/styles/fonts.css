@@ -6,6 +6,7 @@ Licensed under the SIL Open Font License, Version 1.1. http://scripts.sil.org/OF
 
 /*
 Base.astro preloads this file; keep both paths in sync.
+The path includes base_path (/blog) from config.json because the dev server does not add it to CSS URLs.
 Subset of Pretendard 1.3.9: KS X 1001 Hangul (2,350 syllables), Latin, and symbols.
 Other syllables fall back to the system font.
 */
@@ -14,5 +15,5 @@ Other syllables fall back to the system font.
   font-weight: 45 920;
   font-style: normal;
   font-display: block;
-  src: url("/fonts/PretendardVariable.woff2") format("woff2");
+  src: url("/blog/fonts/PretendardVariable.woff2") format("woff2");
 }
