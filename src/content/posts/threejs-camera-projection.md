@@ -5,7 +5,7 @@ description: "3D 공간의 컵이 화면의 어느 픽셀에 그려지는지 계
 date: 2026-12-30T09:00:00Z
 categories: ["학습"]
 tags: ["three.js", "React Three Fiber", "선형대수"]
-draft: true
+draft: false
 ---
 
 [앞선 글](/blog/posts/threejs-coordinates-transform)에서는 물체의 월드 좌표를 구했다. 이번에는 그 물체가 화면의 어디에 그려지는지 계산한다. 이 과정에서 `PerspectiveCamera`에 넣는 네 값 `fov`, `aspect`, `near`, `far`가 각각 무엇을 정하는지 정리하고, `OrthographicCamera`와도 비교한다.
