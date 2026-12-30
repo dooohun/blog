@@ -37,6 +37,12 @@
 
 글은 `src/content/posts/`에 `.md`나 `.mdx`로, 대표 이미지는 `public/images/posts/`에 둔다. 파일 이름이 글 주소가 된다.
 
+본문 이미지는 `src/assets/posts/글파일명/`에 두고 상대 경로로 넣는다. 빌드할 때 webp로 변환된다.
+
+```md
+![이미지 설명](../../assets/posts/글파일명/이미지.png)
+```
+
 ```yaml
 ---
 title: "글 제목"

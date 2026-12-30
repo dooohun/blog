@@ -12,7 +12,7 @@ Three.js에서 물체의 위치는 `position`으로 정한다. 그런데 물체�
 
 Three.js의 좌표축은 +x가 오른쪽, +y가 위쪽, +z가 화면 앞쪽이다.
 
-![Three.js의 x, y, z 좌표축과 방향](./coordinate-axes.png)
+![Three.js의 x, y, z 좌표축과 방향](../../assets/posts/threejs-coordinates-transform/coordinate-axes.png)
 
 (그림은 [Discover three.js](https://discoverthreejs.com/book/first-steps/transformations/)의 좌표계 그림을 참고했음)
 
@@ -35,7 +35,7 @@ Three.js의 좌표축은 +x가 오른쪽, +y가 위쪽, +z가 화면 앞쪽이�
 
 식탁을 8로 옮기면 컵의 월드 좌표는 9가 된다. 이때 수정하는 값은 그룹의 `position`뿐이고 컵의 `position`은 그대로 1이다. 함께 움직이는 물체를 그룹으로 묶으면 부모의 값만 바꾸면 된다.
 
-![그룹을 5에서 8로 옮겼을 때 컵의 월드 좌표 비교](./transform-position.png)
+![그룹을 5에서 8로 옮겼을 때 컵의 월드 좌표 비교](../../assets/posts/threejs-coordinates-transform/position.png)
 
 ## 크기의 적용 범위
 
@@ -57,7 +57,7 @@ Three.js의 좌표축은 +x가 오른쪽, +y가 위쪽, +z가 화면 앞쪽이�
 | 식탁 그룹          | 5         | 2                    | 7               |
 | 바깥 그룹          | 10        | 2                    | 12              |
 
-![그룹의 scale을 2로 바꿨을 때 컵의 월드 좌표 비교](./transform-scale.png)
+![그룹의 scale을 2로 바꿨을 때 컵의 월드 좌표 비교](../../assets/posts/threejs-coordinates-transform/scale.png)
 
 ## 축을 중심으로 한 회전
 
@@ -71,7 +71,7 @@ $$
 
 식탁 그룹을 90° 돌리면 cos θ는 0, sin θ는 1이다. 식탁 중앙에서 오른쪽으로 1만큼 떨어진 컵 (1, 0, 0)은 (0, 0, −1)로 옮겨진다. 식탁 중앙에서 안쪽으로 1만큼 떨어진 위치다. 여기에 식탁의 위치를 더하면 컵의 월드 좌표는 (5, 0, −1)이다.
 
-![위에서 내려다본 식탁의 회전 전후 비교](./transform-rotation.png)
+![위에서 내려다본 식탁의 회전 전후 비교](../../assets/posts/threejs-coordinates-transform/rotation.png)
 
 ## 크기, 회전, 이동의 순서
 
@@ -101,7 +101,7 @@ Three.js도 이 순서로 계산한다. 코드에 `position`을 먼저 적어도
 
 처음에는 5와 2를 먼저 더해 (7, 0, 0)을 만들고 90° 돌려 (0, 0, −7)이라고 계산하기 쉽다. 그룹의 위치를 더하는 계산이 곧 이동이므로, 이 방법은 이동을 회전보다 먼저 적용한 것이다. 회전은 원점을 중심으로 돌기 때문에 이동을 먼저 하면 식탁이 월드 원점 주위를 크게 돈다. 회전을 먼저 하면 식탁은 제자리에서 돈다.
 
-![회전 후 이동과 이동 후 회전의 결과 비교](./transform-order.png)
+![회전 후 이동과 이동 후 회전의 결과 비교](../../assets/posts/threejs-coordinates-transform/order.png)
 
 크기를 2배로 키운 다음 두 변환의 순서를 바꾼 결과를 위에서 내려다본 그림이다. 왼쪽이 Three.js의 계산 순서다.
 
@@ -146,7 +146,7 @@ export const ROOM_ROTATION_Y = (-38.5 * Math.PI) / 180
 </group>
 ```
 
-![같은 시점에서 본 360° 방 사진과 3D 구조](./transform-room.png)
+![같은 시점에서 본 360° 방 사진과 3D 구조](../../assets/posts/threejs-coordinates-transform/room.png)
 
 왼쪽은 사진 위에 식탁을 놓은 화면이고, 오른쪽은 사진을 숨기고 같은 자리에 있는 바닥과 벽을 표시한 화면이다.
 
@@ -161,7 +161,7 @@ onPlace(x, z);
 
 이 변환을 빼면 월드 좌표가 로컬 좌표로 저장되고, 방의 회전이 한 번 더 적용된다. (0.9, 0, 0)을 클릭하면 식탁은 (0.70, 0, 0.56)에 놓인다. 원점과의 거리는 같고 방향만 38.5° 어긋난다.
 
-![worldToLocal 적용 여부에 따른 식탁 위치 비교](./transform-world-to-local.png)
+![worldToLocal 적용 여부에 따른 식탁 위치 비교](../../assets/posts/threejs-coordinates-transform/world-to-local.png)
 
 위에서 내려다본 3D 구조다. 변환을 적용하면 클릭한 곳에 식탁의 중심이 놓이고, 빼면 식탁이 옆으로 벗어난다.
 
