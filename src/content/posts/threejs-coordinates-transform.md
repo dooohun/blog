@@ -136,7 +136,7 @@ Three.js는 두 행렬을 각각 `matrixWorld`와 `matrix`에 저장한다. 월�
 
 ## 360° 방 사진에 적용
 
-[Small Empty Room 1](https://polyhaven.com/a/small_empty_room_1)이라는 360° 방 사진에 식탁을 배치하는 프로젝트를 Claude Code로 만들었다. 사진 속 방은 월드 축에서 −38.5° 돌아가 있다. 벽과 식탁의 월드 좌표를 하나씩 구하는 대신, 방 전체를 그룹으로 묶어 한 번만 돌렸다.
+[Small Empty Room 1](https://polyhaven.com/a/small_empty_room_1)이라는 360° 방 사진에 식탁을 배치하는 프로젝트를 만들었다. 사진 속 방은 월드 축에서 −38.5° 돌아가 있다. 벽과 식탁의 월드 좌표를 하나씩 구하는 대신, 방 전체를 그룹으로 묶어 한 번만 돌렸다.
 
 ```tsx
 export const ROOM_ROTATION_Y = (-38.5 * Math.PI) / 180
